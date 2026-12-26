@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+        python-version: [ "3.11" ]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install Pillow on Linux for photo_to_3d tests
+        if: runner.os != 'Windows'
+        run: python -m pip install --upgrade pillow
+
+      - name: Run Device-3D unit & integration tests
+        run: python -B device-3d/scripts/test_build.py -v
+
+      - name: Verify example builds
+        run: |
+          python device-3d/scripts/build.py device-3d/examples/module.json
+          python device-3d/examples/valve.py work_valve.json
+          python device-3d/scripts/build.py work_valve.json work_valve.html

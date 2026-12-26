@@ -1,0 +1,54 @@
+{
+  "title":"ماژول الکترونیکی رومیزی",
+  "subtitle":"تمرین هم‌راستایی قاب، سوکت و فیش",
+  "note":"این طرح فرضی است و به محصول خاصی اشاره ندارد. فقط انطباق هندسی یک اتصال نمونه را نشان می‌دهد. مدار، مشخصات الکتریکی و استاندارد کانکتور از این مدل قابل استنتاج نیستند.",
+  "mode":"glass", "view":[1,1.25,1.75],
+  "views":[{"name":"محور فیش","from":[1.4,0.6,1],"at":[15,-0.5,22],"radius":12,"mode":"glass"}],
+  "motions":[{"id":"plugOut","name":"بیرون‌کشیدن فیش","type":"slide","axis":[0,0,1],"max":16}],
+  "fits":[
+    {"name":"jack through front opening","bore":"panel","hole":0,"insert":"jack","minClearance":0.25,"minDepth":2},
+    {"name":"plug in jack","bore":"jack","insert":"plug","minClearance":0.2,"minDepth":6}
+  ],
+  "joints":[
+    {"name":"panel / jack","a":"panel","pa":[15,-0.5,1],"b":"jack","pb":[0,0,5]},
+    {"name":"jack / plug","a":"jack","pa":[0,0,5],"b":"plug","pb":[0,0,3]},
+    {"name":"jack / board","a":"jack","pa":[0,-4,-5],"b":"pcb","pb":[15,0.8,12]}
+  ],
+  "parts":[
+    {"id":"case","name":"پوستهٔ بالا","color":"#7fc1d9","shell":true,"basis":"concept","info":"این پوشش روی دو دیواره می‌نشیند. در نمای شیشه‌ای می‌توان داخل آن را دید.","shift":[0,30,0],"items":[
+      {"type":"box","size":[64,2,44],"at":[0,11,0],"radius":0.7},
+      {"type":"box","size":[2,20,42],"at":[31,0,-1]},
+      {"type":"box","size":[2,20,42],"at":[-31,0,-1]},
+      {"type":"box","size":[60,20,2],"at":[0,0,-21]}
+    ]},
+    {"id":"front","name":"صفحهٔ جلویی","color":"#6689a6","basis":"concept","info":"سوراخ واقعی هندسه، ۰٫۲۵ میلی‌متر لقی شعاعی نسبت به سوکت این طرح دارد.","shift":[0,0,21],"items":[
+      {"type":"plate","tag":"panel","at":[0,0,21],"h":2,"outline":[[-32,-10],[32,-10],[32,10],[-32,10]],"holes":[[15,-0.5,4.25]],"metal":0.6}
+    ]},
+    {"id":"board","name":"برد و قطعات نمایشی","color":"#138669","basis":"concept","info":"برد روی چهار فاصله‌دهنده قرار دارد. جای تراشه‌ها صرفاً برای نمایش لایهٔ الکترونیک است.","shift":[0,8,0],"items":[
+      {"type":"box","tag":"pcb","size":[54,1.6,34],"at":[0,-5.3,0]},
+      {"type":"box","size":[13,3,12],"at":[-10,-3,0],"color":"#243348","radius":0.4},
+      {"type":"cylinder","at":[4,0,-9],"rot":[90,0,0],"h":9,"r":3.4,"color":"#d6dee5","metal":0.8},
+      {"type":"box","size":[3,1,8],"at":[4,-4,7],"color":"#d1b06f"},
+      {"type":"box","size":[8,1.5,5],"at":[17,-3.75,-4],"color":"#253644"}
+    ]},
+    {"id":"socket","name":"سوکت","color":"#253345","basis":"concept","info":"محور این قطعه با مرکز سوراخ جلویی و فیش هم‌راستا است.","shift":[0,8,6],"items":[
+      {"type":"ring","tag":"jack","r":4,"inner":2.5,"h":10,"at":[15,-0.5,17]},
+      {"type":"ring","r":3.5,"inner":2.5,"h":0.4,"at":[15,-0.5,22.2],"color":"#ebc47f","metal":0.8}
+    ]},
+    {"id":"cable","name":"فیش و کابل","color":"#ea9e44","basis":"concept","motion":"plugOut","info":"با لغزنده، فیش را در امتداد محور سوکت بیرون بکشید. شکل کابل ساده شده است.","shift":[0,0,35],"items":[
+      {"type":"cylinder","tag":"plug","r":2.3,"h":6,"at":[15,-0.5,19],"metal":0.8,"color":"#d6dde6"},
+      {"type":"cylinder","r":2.3,"h":0.5,"at":[15,-0.5,22.25]},
+      {"type":"cylinder","r":4,"top":3,"h":9,"at":[15,-0.5,27]},
+      {"type":"path","r":1.6,"points":[[15,-0.5,31.5],[15,-0.5,40],[11,-1,46],[3,-2,49]],"color":"#414c5a"}
+    ]},
+    {"id":"base","name":"کف و فاصله‌دهنده‌ها","color":"#8294ad","basis":"concept","info":"سطح بالای چهار پایه به زیر برد می‌رسد.","shift":[0,-10,0],"items":[
+      {"type":"box","size":[64,2,44],"at":[0,-11,0],"radius":0.6},
+      {"type":"group","rot":[90,0,0],"items":[
+        {"type":"cylinder","r":1.6,"h":3.9,"at":[24,14,8.05]},
+        {"type":"cylinder","r":1.6,"h":3.9,"at":[-24,14,8.05]},
+        {"type":"cylinder","r":1.6,"h":3.9,"at":[24,-14,8.05]},
+        {"type":"cylinder","r":1.6,"h":3.9,"at":[-24,-14,8.05]}
+      ]}
+    ]}
+  ]
+}

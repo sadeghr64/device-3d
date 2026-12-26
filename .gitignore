@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Working outputs & temporary artifacts
+work/
+out/
+dist/
+*.tmp
+
+# Node / Playwright test outputs
+node_modules/
+playwright-report/
+test-results/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
