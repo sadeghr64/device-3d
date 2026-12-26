@@ -2,36 +2,37 @@
 
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-brightgreen.svg)](#requirements)
-[![Offline HTML5 / WebGL 2](https://img.shields.io/badge/output-offline%20HTML%20%2B%20OBJ%20%2B%20STL-orange.svg)](#key-features)
+[![Offline PBR + GLB 2.0](https://img.shields.io/badge/output-PBR%20HTML%20%2B%20GLB%20%2B%20OBJ%20%2B%20STL-orange.svg)](#key-features)
+[![Live 3D Gallery](https://img.shields.io/badge/Live%20Demos-GitHub%20Pages-00bfa5.svg)](https://sadeghr64.github.io/device-3d/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Device-3D** is an open-source **AI Agent Skill** and **zero-dependency Python 3D builder** that generates photorealistic, single-file **offline interactive 3D HTML viewers** (plus **PNG**, **6-view catalog sheets**, **OBJ**, and **STL**) for industrial equipment, mechanical assemblies, buildings, and photo-to-3D conversions.
+**Device-3D (`v4.0`)** is an open-source **AI Agent Skill** and **zero-dependency Python 3D builder** that generates photorealistic, single-file **offline interactive PBR 3D HTML viewers**, standard binary **glTF 2.0 (`.glb`)** models (for Blender, PowerPoint, Windows 3D Viewer, Unity & Unreal), **PNG / 6-view catalog sheets**, **OBJ**, and **STL** for industrial equipment, mechanical assemblies, buildings, and photo-to-3D conversions.
 
-Every generated `.html` file is **100% self-contained** — no web server, no CDN, no internet connection, and no CAD software required to open, inspect, cut, explode, animate, or export.
-
+> **Live Interactive 3D Gallery (GitHub Pages):** [https://sadeghr64.github.io/device-3d/](https://sadeghr64.github.io/device-3d/)  
 > Persian documentation is also available inside the skill package at [device-3d/README.md](device-3d/README.md).
 
 ---
 
 ## Key Features
 
-### Interactive Offline 3D Studio Viewer (`v3.0`)
+### Interactive Offline PBR 3D Studio Viewer (`v4.0`)
 - **7 Display Modes**:
   1. **Solid** — Full opaque shading with ACES Filmic tone mapping
-  2. **Glass** — Transparent outer shells & walls revealing internal assemblies
+  2. **Glass** — Physical clearcoat transparent shells & walls revealing internal assemblies
   3. **X-Ray** — Translucent ghost view with selected-part highlighting
   4. **Exploded View** — Adjustable spread slider + automatic play/pause animation
   5. **Section Cut** — **Half cut**, **3/4 industrial cutaway**, and **slice** along `X / Y / Z` with flip toggle
   6. **Wireframe** — Technical mesh inspection
   7. **Clay** — Sculptural studio clay mode for pure geometry review
-- **Photorealistic Real-Time Rendering**:
-  - **ACES Filmic tone mapping**, 4-point studio lighting, **2048×2048 PCF soft shadows**, and a grounded **studio floor disc**
-  - **14 Procedural Tri-Channel Textures (`Albedo + Bump + Specular`)**: `steel`, `painted`, `insulation`, `grating`, `ceramic`, `concrete`, `tile`, `raised`, `plaster`, `metal`, `rack`, `foliage`, `asphalt`, `wood`
+- **True PBR Real-Time Rendering (`MeshPhysicalMaterial` + GPU PMREM)**:
+  - **Physically-based metallic/roughness & clearcoat shading**, GPU-prefiltered studio IBL reflections, **ACES Filmic tone mapping**, 4-point lighting, **2048×2048 PCF soft shadows**, and a grounded **studio floor disc**
+  - **14 Procedural Tri-Channel PBR Textures (`Albedo + Bump + Roughness`)**: `steel`, `painted`, `insulation`, `grating`, `ceramic`, `concrete`, `tile`, `raised`, `plaster`, `metal`, `rack`, `foliage`, `asphalt`, `wood`
   - **3 Lighting Environments**: Dark Technical Studio, Daylight, and Warm Industrial Showroom
-  - Smooth animated camera transitions, keyboard shortcuts (`1–7`, `R`, `F`, `Space`), 3D part callouts, and 360° turntable spin
-- **Built-in Offline Exporters**:
-  - Current view **PNG**
-  - **2×3 Multi-View Catalog Sheet (PNG)** with title & overall bounding dimensions (`mm`)
+  - **3D Point-to-Point Measurement Ruler (`M`)**: Click any two surface points to measure exact Euclidean distance + `ΔX / ΔY / ΔZ` in millimeters
+  - Smooth animated camera transitions, keyboard shortcuts (`1–7`, `M`, `R`, `F`, `Space`), 3D part callouts, and 360° turntable spin
+- **Built-in Offline Exporters (In-Browser & Python CLI)**:
+  - **Binary glTF 2.0 (`.glb`)** with PBR materials, named part nodes, vertex colors & meter scaling — opens directly in **PowerPoint, Blender, Windows 3D Viewer, Unity & Unreal**
+  - Current view **PNG** & **2×3 Multi-View Catalog Sheet (PNG)** with title & overall bounding dimensions (`mm`)
   - Grouped **Wavefront OBJ** (`.obj`) and **Binary STL** (`.stl`) reflecting current motion & explode state
 - **Reference Photo Comparator**:
   - Embed reference photos offline (`refImages`) and compare them side-by-side (picture-in-picture) or as a semi-transparent overlay directly on top of the 3D model
@@ -99,17 +100,21 @@ Or open the cloned repository directly — [`.agents/skills.json`](.agents/skill
 - For `photo_to_3d.py`: works out of the box on **Windows** (uses built-in `.NET System.Drawing`) or with `pip install pillow` on **macOS / Linux**
 - Any modern browser with **WebGL 2** to view generated HTML files
 
-### 1. Validate and Build a 3D Model
+### 1. Validate, Build Offline PBR HTML, and Export Standard GLB (glTF 2.0)
 ```bash
 # Validate scene geometry, fits, and joints only
 python3 device-3d/scripts/build.py device-3d/examples/module.json
 
-# Build a standalone offline HTML viewer
+# Build a standalone offline PBR HTML viewer
 python3 device-3d/scripts/build.py device-3d/examples/module.json work/module.html
 
-# Generate and build the parametric industrial ball valve
+# Export directly to binary glTF 2.0 (.glb) for Blender / PowerPoint / Windows 3D Viewer
+python3 device-3d/scripts/export_glb.py device-3d/examples/module.json work/module.glb
+
+# Generate and build the parametric industrial ball valve (HTML + GLB)
 python3 device-3d/examples/valve.py work/valve.json
 python3 device-3d/scripts/build.py work/valve.json work/valve.html
+python3 device-3d/scripts/export_glb.py work/valve.json work/valve.glb
 ```
 *(On Windows, replace `python3` with `py -3` if needed.)*
 

@@ -31,8 +31,9 @@ jobs:
       - name: Run Device-3D unit & integration tests
         run: python -B device-3d/scripts/test_build.py -v
 
-      - name: Verify example builds
+      - name: Verify example HTML & GLB builds
         run: |
           python device-3d/scripts/build.py device-3d/examples/module.json
           python device-3d/examples/valve.py work_valve.json
           python device-3d/scripts/build.py work_valve.json work_valve.html
+          python device-3d/scripts/export_glb.py work_valve.json work_valve.glb

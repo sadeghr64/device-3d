@@ -13,59 +13,104 @@ function start(T, data) {
   const renderer = new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,2));
   renderer.localClippingEnabled = true;
-  // ACES Filmic tone mapping (4) + PCF soft shadows (1) for high-realism shading and color depth.
+  // ACES Filmic tone mapping (4) + PCF soft shadows (1) for PBR photorealism.
   renderer.toneMapping = 4;
-  renderer.toneMappingExposure = 1.1;
+  renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = 1;
+
+  // True Physically-Based Rendering (MeshPhysicalMaterial) built directly on Three.js r187's internal Material & GPU PMREM shader.
+  const BaseMat = Object.getPrototypeOf(T.MeshPhongMaterial);
+  const protoEuler = new T.MeshPhongMaterial().envMapRotation;
+  class PhysicalMat extends BaseMat {
+    constructor(opts) {
+      super();
+      this.isMeshStandardMaterial = true;
+      this.isMeshPhysicalMaterial = true;
+      this.type = 'MeshPhysicalMaterial';
+      this.defines = { STANDARD: '', PHYSICAL: '' };
+      this.color = new T.Color(0xffffff);
+      this.roughness = 0.45;
+      this.metalness = 0.15;
+      this.map = null;
+      this.lightMap = null; this.lightMapIntensity = 1;
+      this.aoMap = null; this.aoMapIntensity = 1;
+      this.emissive = new T.Color(0x000000); this.emissiveIntensity = 1; this.emissiveMap = null;
+      this.bumpMap = null; this.bumpScale = 1;
+      this.normalMap = null; this.normalMapType = 0; this.normalScale = new T.Vector2(1, 1);
+      this.displacementMap = null; this.displacementScale = 1; this.displacementBias = 0;
+      this.roughnessMap = null; this.metalnessMap = null; this.alphaMap = null;
+      this.envMap = null; this.envMapRotation = protoEuler.clone(); this.envMapIntensity = 1.15;
+      this.wireframe = false; this.wireframeLinewidth = 1; this.wireframeLinecap = 'round'; this.wireframeLinejoin = 'round';
+      this.flatShading = false; this.fog = true;
+      this.ior = 1.5; this.reflectivity = 0.5; this.refractionRatio = 0.98;
+      this.clearcoat = 0; this.clearcoatRoughness = 0.12; this.clearcoatMap = null; this.clearcoatRoughnessMap = null;
+      this.clearcoatNormalMap = null; this.clearcoatNormalScale = new T.Vector2(1, 1);
+      this.sheen = 0; this.sheenRoughness = 1; this.sheenColor = new T.Color(0x000000);
+      this.sheenColorMap = null; this.sheenRoughnessMap = null;
+      this.transmission = 0; this.transmissionMap = null; this.thickness = 0; this.thicknessMap = null;
+      this.attenuationDistance = Infinity; this.attenuationColor = new T.Color(0xffffff);
+      this.iridescence = 0; this.iridescenceIOR = 1.3; this.iridescenceThicknessMinimum = 100; this.iridescenceThicknessMaximum = 400;
+      this.iridescenceMap = null; this.iridescenceThicknessMap = null;
+      this.anisotropy = 0; this.anisotropyRotation = 0; this.anisotropyMap = null;
+      this.specularIntensity = 1.0; this.specularColor = new T.Color(0xffffff);
+      this.specularIntensityMap = null; this.specularColorMap = null;
+      this.diffuseRoughness = 0; this.diffuseRoughnessMap = null;
+      this.dispersion = 0; this.retroreflectivity = 0;
+      if (opts) this.setValues(opts);
+    }
+  }
 
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(31,1,0.01,1e5);
   const controls = new T.OrbitControls(camera,cv);
   controls.screenSpacePanning = true;
   controls.zoomSpeed = 1.2;
 
-  // High-contrast 256x256 studio softbox reflection cube (HDRI-style metallic specular highlights).
+  // High-contrast 256x256 HDRI-style softbox reflection cube (auto-prefiltered by Three.js GPU PMREM for PBR metals & glass).
   const studio = new T.CubeTexture(Array.from({length:6},(_,i)=>{
     const face=document.createElement('canvas'); face.width=face.height=256;
     const ctx=face.getContext('2d');
     if(i===2){
-      const g=ctx.createRadialGradient(128,128,12,128,128,175);
-      g.addColorStop(0,'#ffffff'); g.addColorStop(.3,'#f4f8ff'); g.addColorStop(.72,'#b8cce2'); g.addColorStop(1,'#7d99b8');
+      const g=ctx.createRadialGradient(128,128,10,128,128,175);
+      g.addColorStop(0,'#ffffff'); g.addColorStop(.32,'#f6faff'); g.addColorStop(.72,'#bdd0e5'); g.addColorStop(1,'#84a0be');
       ctx.fillStyle=g; ctx.fillRect(0,0,256,256);
-      ctx.fillStyle='#ffffff'; ctx.fillRect(28,38,200,36); ctx.fillRect(28,180,200,36);
-      ctx.fillStyle='rgba(255,248,232,0.92)'; ctx.fillRect(92,94,72,68);
+      ctx.fillStyle='#ffffff'; ctx.fillRect(24,34,208,40); ctx.fillRect(24,182,208,40);
+      ctx.fillStyle='rgba(255,250,238,0.95)'; ctx.fillRect(88,92,80,72);
     }else if(i===3){
       const g=ctx.createRadialGradient(128,128,10,128,128,170);
-      g.addColorStop(0,'#4e4943'); g.addColorStop(.65,'#2a3039'); g.addColorStop(1,'#181e26');
+      g.addColorStop(0,'#56514b'); g.addColorStop(.65,'#313842'); g.addColorStop(1,'#1e252f');
       ctx.fillStyle=g; ctx.fillRect(0,0,256,256);
     }else{
       const g=ctx.createLinearGradient(0,0,0,256);
-      for(const [p,c] of [[0,'#8fb0d2'],[.18,'#cde0f5'],[.38,'#fffaf0'],[.48,'#9ea4ad'],[.51,'#38404b'],[.74,'#252e3a'],[1,'#161d26']]) g.addColorStop(p,c);
+      for(const [p,c] of [[0,'#98b8da'],[.18,'#d4e6f8'],[.38,'#fffcf5'],[.49,'#aeb5bf'],[.52,'#3c4552'],[.74,'#283240'],[1,'#19212c']]) g.addColorStop(p,c);
       ctx.fillStyle=g; ctx.fillRect(0,0,256,256);
-      ctx.fillStyle='rgba(255,253,246,0.92)'; ctx.fillRect(20,30,86,28); ctx.fillRect(144,46,88,22);
-      ctx.fillStyle='rgba(204,232,255,0.45)'; ctx.fillRect(18,92,220,10);
+      ctx.fillStyle='#ffffff'; ctx.fillRect(18,26,90,30); ctx.fillRect(142,42,92,24);
+      ctx.fillStyle='rgba(210,236,255,0.55)'; ctx.fillRect(16,90,224,12);
     }
     return face;
   }));
-  studio.needsUpdate=true;
+  studio.colorSpace = 'srgb';
+  studio.needsUpdate = true;
+  scene.environment = studio;
+  scene.environmentIntensity = 1.05;
 
-  // 4-point cinematic industrial lighting rig: sky/ground hemisphere + warm key shadow + cool fill + edge rim + soft bounce.
-  const hemiLight = new T.HemisphereLight(0xf6f9ff, 0x6f685f, 0.90);
+  // 4-point PBR studio/industrial lighting rig.
+  const hemiLight = new T.HemisphereLight(0xf6f9ff, 0x6f685f, 0.72);
   scene.add(hemiLight);
-  const keyLight = new T.DirectionalLight(0xfff1d6, 2.15);
+  const keyLight = new T.DirectionalLight(0xfff3dd, 2.35);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(2048, 2048);
   keyLight.shadow.bias = -0.00032;
   keyLight.shadow.radius = 2.8;
   scene.add(keyLight); scene.add(keyLight.target);
-  const fillLight = new T.DirectionalLight(0xb4d5ff, 0.78);
+  const fillLight = new T.DirectionalLight(0xb8d8ff, 0.85);
   fillLight.position.set(-4.5, 3.2, -3.5); scene.add(fillLight);
-  const rimLight = new T.DirectionalLight(0xeef6ff, 0.62);
+  const rimLight = new T.DirectionalLight(0xf2f8ff, 0.72);
   rimLight.position.set(-2.5, 4.5, 5.5); scene.add(rimLight);
-  const bounceLight = new T.DirectionalLight(0xd9cdb8, 0.28);
+  const bounceLight = new T.DirectionalLight(0xd9cdb8, 0.30);
   bounceLight.position.set(1.5, -5.0, 2.0); scene.add(bounceLight);
 
-  // Tri-channel procedural texture factory (Albedo Map + Bump Map + Specular Gloss Map).
+  // Tri-channel PBR procedural texture factory (Albedo Map + Bump Map + Roughness Map).
   const BaseTex = Object.getPrototypeOf(T.CubeTexture);
   const texCache = new Map();
   function rng(seed) {
@@ -76,37 +121,38 @@ function start(T, data) {
     const k = `${kind}|${sx}|${sy}`;
     if (texCache.has(k)) return texCache.get(k);
     const sz = 256;
-    const ac = document.createElement('canvas'), bc = document.createElement('canvas'), sc = document.createElement('canvas');
-    ac.width = ac.height = bc.width = bc.height = sc.width = sc.height = sz;
-    const ax = ac.getContext('2d'), bx = bc.getContext('2d'), spx = sc.getContext('2d');
+    const ac = document.createElement('canvas'), bc = document.createElement('canvas'), rc = document.createElement('canvas');
+    ac.width = ac.height = bc.width = bc.height = rc.width = rc.height = sz;
+    const ax = ac.getContext('2d'), bx = bc.getContext('2d'), rx = rc.getContext('2d');
     const rand = rng(kind.split('').reduce((h,c)=>h*31+c.charCodeAt(0), 13));
     ax.fillStyle = '#f2f2f2'; ax.fillRect(0,0,sz,sz);
     bx.fillStyle = '#808080'; bx.fillRect(0,0,sz,sz);
-    spx.fillStyle = '#b0b0b0'; spx.fillRect(0,0,sz,sz);
+    // RoughnessMap: white=full material roughness, darker=glossier micro-variation
+    rx.fillStyle = '#dcdcdc'; rx.fillRect(0,0,sz,sz);
     let bumpAmt = 0.6;
     if (kind === 'concrete' || kind === 'asphalt') {
       const base = kind === 'asphalt' ? 208 : 240, grain = kind === 'asphalt' ? 60 : 24;
-      spx.fillStyle = kind === 'asphalt' ? '#484848' : '#646464'; spx.fillRect(0,0,sz,sz);
+      rx.fillStyle = '#efefef'; rx.fillRect(0,0,sz,sz);
       for (let i = 0; i < 3800; i++) {
         const x = rand()*sz, y = rand()*sz, w = 1 + rand()*2.5;
         const v0 = Math.max(110, Math.min(255, base + (rand()-.5)*grain))|0;
         ax.fillStyle = `rgb(${v0},${v0},${v0})`; ax.fillRect(x,y,w,w);
         const bv = Math.max(36, Math.min(224, 128 + (rand()-.5)*grain*2.3))|0;
         bx.fillStyle = `rgb(${bv},${bv},${bv})`; bx.fillRect(x,y,w,w);
-        if (i % 4 === 0) { const sv = Math.max(25, Math.min(140, 72 + (rand()-.5)*50))|0; spx.fillStyle=`rgb(${sv},${sv},${sv})`; spx.fillRect(x,y,w,w); }
+        if (i % 4 === 0) { const rv = Math.max(175, Math.min(255, 224 + (rand()-.5)*56))|0; rx.fillStyle=`rgb(${rv},${rv},${rv})`; rx.fillRect(x,y,w,w); }
       }
       if (kind === 'concrete') {
         ax.strokeStyle = 'rgba(130,126,120,0.48)'; ax.lineWidth = 2;
         bx.strokeStyle = '#323232'; bx.lineWidth = 3;
-        spx.strokeStyle = '#202020'; spx.lineWidth = 3;
+        rx.strokeStyle = '#ffffff'; rx.lineWidth = 3;
         for (const p of [0, 128]) {
-          for (const ctx of [ax, bx, spx]) { ctx.beginPath(); ctx.moveTo(p,0); ctx.lineTo(p,sz); ctx.moveTo(0,p); ctx.lineTo(sz,p); ctx.stroke(); }
+          for (const ctx of [ax, bx, rx]) { ctx.beginPath(); ctx.moveTo(p,0); ctx.lineTo(p,sz); ctx.moveTo(0,p); ctx.lineTo(sz,p); ctx.stroke(); }
         }
       }
       bumpAmt = kind === 'asphalt' ? 1.15 : 0.78;
     } else if (kind === 'tile' || kind === 'raised') {
       const n = 4, step = sz / n;
-      spx.fillStyle = kind === 'raised' ? '#a0a0a0' : '#d0d0d0'; spx.fillRect(0,0,sz,sz);
+      rx.fillStyle = kind === 'raised' ? '#c8c8c8' : '#b4b4b4'; rx.fillRect(0,0,sz,sz);
       for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
         const tone = (kind === 'raised' ? 236 : 244) + ((rand()-.5)*14)|0;
         ax.fillStyle = `rgb(${tone},${tone},${tone})`; ax.fillRect(c*step+1, r*step+1, step-2, step-2);
@@ -120,14 +166,14 @@ function start(T, data) {
       ax.strokeStyle = kind === 'raised' ? 'rgba(92,102,114,0.62)' : 'rgba(148,140,128,0.46)';
       ax.lineWidth = kind === 'raised' ? 2.5 : 2;
       bx.strokeStyle = '#222222'; bx.lineWidth = 3;
-      spx.strokeStyle = '#262626'; spx.lineWidth = 3;
+      rx.strokeStyle = '#ffffff'; rx.lineWidth = 3;
       for (let i = 0; i <= n; i++) {
         const p = i * step;
-        for (const ctx of [ax, bx, spx]) { ctx.beginPath(); ctx.moveTo(p,0); ctx.lineTo(p,sz); ctx.moveTo(0,p); ctx.lineTo(sz,p); ctx.stroke(); }
+        for (const ctx of [ax, bx, rx]) { ctx.beginPath(); ctx.moveTo(p,0); ctx.lineTo(p,sz); ctx.moveTo(0,p); ctx.lineTo(sz,p); ctx.stroke(); }
       }
       bumpAmt = 0.72;
     } else if (kind === 'plaster') {
-      spx.fillStyle = '#525252'; spx.fillRect(0,0,sz,sz);
+      rx.fillStyle = '#f0f0f0'; rx.fillRect(0,0,sz,sz);
       for (let i = 0; i < 2800; i++) {
         const x=rand()*sz, y=rand()*sz, r0=1+rand()*3;
         const v0=238+((rand()-.5)*18)|0, b0=128+((rand()-.5)*46)|0;
@@ -137,38 +183,36 @@ function start(T, data) {
       bumpAmt = 0.48;
     } else if (kind === 'metal' || kind === 'steel') {
       const sharp = kind === 'steel';
-      spx.fillStyle = sharp ? '#e8e8e8' : '#c8c8c8'; spx.fillRect(0,0,sz,sz);
+      rx.fillStyle = sharp ? '#b2b2b2' : '#cecece'; rx.fillRect(0,0,sz,sz);
       for (let y = 0; y < sz; y++) {
         const d = (rand()-.5) * (sharp ? 28 : 20);
         const v0 = Math.max(195, Math.min(255, 240 + d))|0;
         const b0 = Math.max(60, Math.min(200, 128 + d * 2.2))|0;
-        const sv = Math.max(120, Math.min(255, (sharp ? 226 : 196) + d * 2.1))|0;
+        const rv = Math.max(85, Math.min(240, (sharp ? 175 : 205) - d * 2.2))|0;
         ax.fillStyle = `rgb(${v0},${v0},${v0})`; ax.fillRect(0,y,sz,1);
         bx.fillStyle = `rgb(${b0},${b0},${b0})`; bx.fillRect(0,y,sz,1);
-        spx.fillStyle = `rgb(${sv},${sv},${sv})`; spx.fillRect(0,y,sz,1);
+        rx.fillStyle = `rgb(${rv},${rv},${rv})`; rx.fillRect(0,y,sz,1);
       }
       if (sharp) {
         for (let i = 0; i < 160; i++) {
           const x=rand()*sz, y=rand()*sz, l=22+rand()*70;
           ax.fillStyle='rgba(255,255,255,0.22)'; ax.fillRect(x,y,l,1);
-          spx.fillStyle='rgba(255,255,255,0.35)'; spx.fillRect(x,y,l,1);
+          rx.fillStyle='rgba(120,120,120,0.45)'; rx.fillRect(x,y,l,1);
         }
       }
       bumpAmt = sharp ? 0.34 : 0.40;
     } else if (kind === 'painted') {
-      // Industrial epoxy/powder-coated steel: subtle orange-peel sheen + fine panel variation
-      spx.fillStyle = '#c4c4c4'; spx.fillRect(0,0,sz,sz);
+      rx.fillStyle = '#c8c8c8'; rx.fillRect(0,0,sz,sz);
       for (let i = 0; i < 3200; i++) {
         const x=rand()*sz, y=rand()*sz, r0=1.2+rand()*2.6;
-        const v0=242+((rand()-.5)*12)|0, b0=128+((rand()-.5)*34)|0, sv=190+((rand()-.5)*44)|0;
+        const v0=242+((rand()-.5)*12)|0, b0=128+((rand()-.5)*34)|0, rv=202+((rand()-.5)*46)|0;
         ax.fillStyle=`rgb(${v0},${v0},${v0})`; ax.fillRect(x,y,r0,r0);
         bx.fillStyle=`rgb(${b0},${b0},${b0})`; bx.fillRect(x,y,r0,r0);
-        spx.fillStyle=`rgb(${sv},${sv},${sv})`; spx.fillRect(x,y,r0,r0);
+        rx.fillStyle=`rgb(${rv},${rv},${rv})`; rx.fillRect(x,y,r0,r0);
       }
       bumpAmt = 0.36;
     } else if (kind === 'insulation') {
-      // Clad aluminum thermal insulation jacket with lap seams & rivets (refinery columns/vessels)
-      spx.fillStyle = '#dcdcdc'; spx.fillRect(0,0,sz,sz);
+      rx.fillStyle = '#bcbcbc'; rx.fillRect(0,0,sz,sz);
       for (let y = 0; y < sz; y++) {
         const v0 = 240 + ((rand()-.5)*14)|0;
         ax.fillStyle = `rgb(${v0},${v0},${v0})`; ax.fillRect(0,y,sz,1);
@@ -178,10 +222,10 @@ function start(T, data) {
         ax.fillStyle = 'rgba(255,255,255,0.55)'; ax.fillRect(0,y+3,sz,2);
         bx.fillStyle = '#2a2a2a'; bx.fillRect(0,y,sz,3);
         bx.fillStyle = '#e0e0e0'; bx.fillRect(0,y+3,sz,2);
-        spx.fillStyle = '#404040'; spx.fillRect(0,y,sz,3);
-        for (let rx = 16; rx < sz; rx += 32) {
-          ax.fillStyle = '#9aa4ae'; ax.beginPath(); ax.arc(rx, y+8, 2.2, 0, Math.PI*2); ax.fill();
-          bx.fillStyle = '#f0f0f0'; bx.beginPath(); bx.arc(rx, y+8, 2.4, 0, Math.PI*2); bx.fill();
+        rx.fillStyle = '#ffffff'; rx.fillRect(0,y,sz,3);
+        for (let rpx = 16; rpx < sz; rpx += 32) {
+          ax.fillStyle = '#9aa4ae'; ax.beginPath(); ax.arc(rpx, y+8, 2.2, 0, Math.PI*2); ax.fill();
+          bx.fillStyle = '#f0f0f0'; bx.beginPath(); ax.arc(rpx, y+8, 2.4, 0, Math.PI*2); bx.fill();
         }
       }
       for (const x of [0, 128]) {
@@ -193,22 +237,21 @@ function start(T, data) {
       const isG = kind === 'grating';
       ax.fillStyle = isG ? '#d6dce2' : '#e2e6ea'; ax.fillRect(0,0,sz,sz);
       bx.fillStyle = '#d8d8d8'; bx.fillRect(0,0,sz,sz);
-      spx.fillStyle = isG ? '#d0d0d0' : '#b8b8b8'; spx.fillRect(0,0,sz,sz);
+      rx.fillStyle = '#c4c4c4'; rx.fillRect(0,0,sz,sz);
       ax.fillStyle = isG ? '#363f48' : '#58606a';
-      bx.fillStyle = '#181818'; spx.fillStyle = '#141414';
+      bx.fillStyle = '#181818'; rx.fillStyle = '#ffffff';
       if (isG) {
         for (let y = 3; y < sz; y += 14) for (let x = 3; x < sz; x += 28) {
-          ax.fillRect(x,y,22,9); bx.fillRect(x,y,22,9); spx.fillRect(x,y,22,9);
+          ax.fillRect(x,y,22,9); bx.fillRect(x,y,22,9); rx.fillRect(x,y,22,9);
         }
       } else {
         for (let y = 2; y < sz; y += 8) for (let x = 2 + (y%16?4:0); x < sz; x += 8) {
-          ax.fillRect(x,y,4,4); bx.fillRect(x,y,4,4); spx.fillRect(x,y,4,4);
+          ax.fillRect(x,y,4,4); bx.fillRect(x,y,4,4); rx.fillRect(x,y,4,4);
         }
       }
       bumpAmt = 1.05;
     } else if (kind === 'ceramic') {
-      // Tactile granular packed-bed / ceramic balls / catalyst pellets
-      spx.fillStyle = '#787878'; spx.fillRect(0,0,sz,sz);
+      rx.fillStyle = '#e8e8e8'; rx.fillRect(0,0,sz,sz);
       for (let i = 0; i < 1800; i++) {
         const x=rand()*sz, y=rand()*sz, r0=2.5+rand()*4.5;
         const v0 = 190 + (rand()*64)|0;
@@ -222,7 +265,7 @@ function start(T, data) {
       }
       bumpAmt = 1.45;
     } else if (kind === 'foliage') {
-      spx.fillStyle = '#484848'; spx.fillRect(0,0,sz,sz);
+      rx.fillStyle = '#f2f2f2'; rx.fillRect(0,0,sz,sz);
       for (let i = 0; i < 2400; i++) {
         const x=rand()*sz, y=rand()*sz, r0=2+rand()*6;
         const v0 = 145 + (rand()*110)|0, b0 = 50 + (rand()*195)|0;
@@ -233,7 +276,7 @@ function start(T, data) {
       }
       bumpAmt = 1.6;
     } else if (kind === 'wood') {
-      spx.fillStyle = '#909090'; spx.fillRect(0,0,sz,sz);
+      rx.fillStyle = '#d6d6d6'; rx.fillRect(0,0,sz,sz);
       for (let y = 0; y < sz; y++) {
         const wv = Math.sin(y * 0.22) * 10 + (rand()-.5)*14;
         const v0 = Math.max(185, Math.min(255, 232 + wv))|0;
@@ -243,20 +286,20 @@ function start(T, data) {
       }
       bumpAmt = 0.45;
     }
-    const map = new BaseTex(ac), bump = new BaseTex(bc), spec = new BaseTex(sc);
-    for (const t of [map, bump, spec]) {
+    const map = new BaseTex(ac), bump = new BaseTex(bc), roughMap = new BaseTex(rc);
+    for (const t of [map, bump, roughMap]) {
       t.wrapS = t.wrapT = 1000;
       t.repeat.set(sx, sy);
       t.anisotropy = 4;
       t.needsUpdate = true;
     }
     map.colorSpace = 'srgb';
-    const entry = {map, bump, spec, bumpAmt};
+    const entry = {map, bump, roughMap, bumpAmt};
     texCache.set(k, entry);
     return entry;
   }
 
-  // Soft studio ground floor disc that receives realistic contact shadows beneath any model.
+  // Soft studio ground floor disc receiving realistic contact shadows.
   function makeFloorDisc() {
     const c = document.createElement('canvas'); c.width = c.height = 512;
     const ctx = c.getContext('2d');
@@ -266,21 +309,31 @@ function start(T, data) {
     g.addColorStop(.82,'rgba(255,255,255,0.18)');
     g.addColorStop(1,'rgba(255,255,255,0)');
     ctx.fillStyle=g; ctx.fillRect(0,0,512,512);
-    // Subtle concentric drafting rings on studio floor
     ctx.strokeStyle='rgba(255,255,255,0.16)'; ctx.lineWidth=1.5;
     for (const r of [90, 155, 215]) { ctx.beginPath(); ctx.arc(256,256,r,0,Math.PI*2); ctx.stroke(); }
     const tex = new BaseTex(c); tex.colorSpace='srgb'; tex.needsUpdate=true;
-    const mat = new T.MeshPhongMaterial({
-      color:0x1b293b, map:tex, transparent:true, opacity:0.55, depthWrite:false,
-      shininess:14, specular:new T.Color(0x142030), reflectivity:0.06
+    const mat = new PhysicalMat({
+      color:0x1b293b, map:tex, transparent:true, opacity:0.58, depthWrite:false,
+      roughness:0.86, metalness:0.05, envMapIntensity:0.5
     });
     const mesh = new T.Mesh(new T.CylinderGeometry(1,1,0.001,64), mat);
-    mesh.receiveShadow = true;
-    mesh.castShadow = false;
+    mesh.receiveShadow = true; mesh.castShadow = false;
     return {mesh, mat};
   }
   const floorDisc = makeFloorDisc();
   scene.add(floorDisc.mesh);
+
+  // 3D Measurement Ruler overlay group (two glowing point markers + connecting cylinder).
+  const measureGroup = new T.Group();
+  scene.add(measureGroup);
+  const measureMatA = new PhysicalMat({color:0x76e3cd, emissive:0x2aa890, emissiveIntensity:0.65, roughness:0.25, metalness:0.2, depthTest:false});
+  const measureMatLine = new PhysicalMat({color:0xffe26a, emissive:0xc99c24, emissiveIntensity:0.55, roughness:0.3, metalness:0.2, depthTest:false});
+  const mDotA = new T.Mesh(new T.SphereGeometry(1,16,12), measureMatA);
+  const mDotB = new T.Mesh(new T.SphereGeometry(1,16,12), measureMatA);
+  const mRod  = new T.Mesh(new T.CylinderGeometry(1,1,1,12), measureMatLine);
+  mDotA.renderOrder = mDotB.renderOrder = mRod.renderOrder = 999;
+  mDotA.visible = mDotB.visible = mRod.visible = false;
+  measureGroup.add(mDotA, mDotB, mRod);
 
   const plane1=new T.Plane(), plane2=new T.Plane();
   let activePlanes=[], clipInter=false;
@@ -291,7 +344,7 @@ function start(T, data) {
   const THEME_LABELS = {dark:'محیط تیره', light:'نور روز', studio:'آتلیه گرم'};
   let themeName = THEME_ORDER.includes(data.theme) ? data.theme : 'dark';
   let mode, solo=null, selected=null, flipCut=false, showLabels=false, spinning=false, animExplode=false, animDir=1, lastTick=0;
-  let showRef=false, refOverlayOn=false, shadowsOn=true;
+  let showRef=false, refOverlayOn=false, shadowsOn=true, measureMode=false, measurePts=[];
   let frame=0, animId=0, camAnim=null;
   const refList = (data.refImages ?? []).map(r=>({name:r.name,src:r.src,opacity:r.opacity??45}));
   const hasShell=data.parts.some(p=>p.shell), hasShift=data.parts.some(p=>p.shift?.some(x=>x));
@@ -336,22 +389,25 @@ function start(T, data) {
     $('themeBtn').textContent = THEME_LABELS[themeName];
     $('themeBtn').setAttribute('aria-pressed', String(themeName!=='dark'));
     if (themeName === 'light') {
-      renderer.toneMappingExposure = 1.15;
-      hemiLight.color.setHex(0xffffff); hemiLight.groundColor.setHex(0x8e877e); hemiLight.intensity = 1.04;
-      keyLight.color.setHex(0xfff4e0); keyLight.intensity = 2.2;
-      fillLight.color.setHex(0xc8e0ff); fillLight.intensity = 0.85;
+      renderer.toneMappingExposure = 1.18;
+      scene.environmentIntensity = 1.15;
+      hemiLight.color.setHex(0xffffff); hemiLight.groundColor.setHex(0x8e877e); hemiLight.intensity = 0.85;
+      keyLight.color.setHex(0xfff5e4); keyLight.intensity = 2.45;
+      fillLight.color.setHex(0xc8e0ff); fillLight.intensity = 0.90;
       floorDisc.mat.color.setHex(0xd6dde5); floorDisc.mat.opacity = 0.62;
     } else if (themeName === 'studio') {
-      renderer.toneMappingExposure = 1.12;
-      hemiLight.color.setHex(0xfff5e6); hemiLight.groundColor.setHex(0x4f463d); hemiLight.intensity = 0.88;
-      keyLight.color.setHex(0xffe6bf); keyLight.intensity = 2.25;
-      fillLight.color.setHex(0x9bc4f0); fillLight.intensity = 0.72;
+      renderer.toneMappingExposure = 1.14;
+      scene.environmentIntensity = 1.12;
+      hemiLight.color.setHex(0xfff5e6); hemiLight.groundColor.setHex(0x4f463d); hemiLight.intensity = 0.70;
+      keyLight.color.setHex(0xffe8c6); keyLight.intensity = 2.50;
+      fillLight.color.setHex(0x9bc4f0); fillLight.intensity = 0.78;
       floorDisc.mat.color.setHex(0x282d34); floorDisc.mat.opacity = 0.70;
     } else {
-      renderer.toneMappingExposure = 1.09;
-      hemiLight.color.setHex(0xf4f8ff); hemiLight.groundColor.setHex(0x5c6b7c); hemiLight.intensity = 0.90;
-      keyLight.color.setHex(0xfff1d6); keyLight.intensity = 2.15;
-      fillLight.color.setHex(0xb0d3ff); fillLight.intensity = 0.78;
+      renderer.toneMappingExposure = 1.12;
+      scene.environmentIntensity = 1.05;
+      hemiLight.color.setHex(0xf4f8ff); hemiLight.groundColor.setHex(0x5c6b7c); hemiLight.intensity = 0.72;
+      keyLight.color.setHex(0xfff3dd); keyLight.intensity = 2.35;
+      fillLight.color.setHex(0xb4d5ff); fillLight.intensity = 0.85;
       floorDisc.mat.color.setHex(0x162436); floorDisc.mat.opacity = 0.68;
     }
   }
@@ -398,6 +454,46 @@ function start(T, data) {
     for(const m of materials) m.mat.needsUpdate=true;
     render();
   };
+
+  function clearMeasure() {
+    measurePts=[]; mDotA.visible=mDotB.visible=mRod.visible=false;
+    $('measureTag').hidden=!measureMode;
+    txt('measureOut', 'خط‌کش فعال: دو نقطه روی مدل کلیک کنید');
+    render();
+  }
+  function updateMeasureVisual() {
+    const rDot = Math.max(0.25, refRadius * 0.011);
+    const rRod = rDot * 0.36;
+    if (measurePts.length >= 1) {
+      mDotA.position.copy(measurePts[0]); mDotA.scale.setScalar(rDot); mDotA.visible = true;
+    } else mDotA.visible = false;
+    if (measurePts.length >= 2) {
+      const a = measurePts[0], b = measurePts[1], diff = b.clone().sub(a), dist = diff.length();
+      mDotB.position.copy(b); mDotB.scale.setScalar(rDot); mDotB.visible = true;
+      mRod.position.copy(a).addScaledVector(diff, 0.5);
+      mRod.scale.set(rRod, Math.max(dist, 1e-4), rRod);
+      mRod.quaternion.setFromUnitVectors(new T.Vector3(0,1,0), diff.clone().normalize());
+      mRod.visible = true;
+      const out = $('measureOut'); out.replaceChildren();
+      out.append('فاصله: ');
+      const c1 = document.createElement('code');
+      c1.textContent = `${dist.toFixed(1)} mm  (ΔX:${Math.abs(diff.x).toFixed(1)} · ΔY:${Math.abs(diff.y).toFixed(1)} · ΔZ:${Math.abs(diff.z).toFixed(1)})`;
+      out.append(c1);
+    } else {
+      mDotB.visible = mRod.visible = false;
+      if (measurePts.length === 1) txt('measureOut', 'نقطه اول ثبت شد — نقطه دوم را روی مدل کلیک کنید');
+    }
+    $('measureTag').hidden = !measureMode && !measurePts.length;
+    render();
+  }
+  $('measureBtn').onclick=()=>{
+    measureMode=!measureMode;
+    $('measureBtn').setAttribute('aria-pressed',String(measureMode));
+    cv.style.cursor = measureMode ? 'crosshair' : '';
+    if (measureMode && !measurePts.length) clearMeasure();
+    else if (!measureMode && !measurePts.length) $('measureTag').hidden = true;
+  };
+  $('measureClear').onclick=clearMeasure;
 
   function geometry(o) {
     const {at,rot,scale,tag,color,alpha,rough,metal,tex,texScale,...shape}=o;
@@ -498,22 +594,21 @@ function start(T, data) {
       const key=[p.id,o.color,o.alpha,o.metal,o.rough,hasVC,o.tex??'',tScale.join(',')].join('|');
       let mat=matPool.get(key);
       if(!mat) {
-        const metal=o.metal??.25, rough=o.rough??.38;
+        const origMetal=o.metal??.25, origRough=Math.max(0.06, o.rough??.38);
         const origColor=hasVC ? new T.Color(0xffffff) : new T.Color(o.color??p.color);
-        const origShininess=12+138*(1-rough)**2, origReflectivity=.34*metal*(1-.58*rough);
         const texEntry = o.tex ? makeCanvasTex(o.tex, tScale[0], tScale[1]) : null;
-        // Tinted metallic specular highlight makes stainless, brass, copper & painted steel look genuinely realistic.
-        const specCol = new T.Color().setScalar(.06 + metal * .28);
-        if (metal > 0.45 && !hasVC) specCol.lerp(origColor, 0.35);
-        mat=new T.MeshPhongMaterial({
-          color:origColor.clone(), vertexColors:hasVC, shininess:origShininess,
-          specular:specCol, side:T.DoubleSide,
-          envMap:studio, combine:T.MixOperation, reflectivity:origReflectivity,
+        // Subtle clearcoat on epoxy-painted & glazed tile surfaces for physical sheen.
+        const origCoat = (o.tex==='painted'||o.tex==='tile') ? 0.38 : (origRough < 0.25 && origMetal < 0.4 ? 0.35 : 0);
+        mat=new PhysicalMat({
+          color:origColor.clone(), vertexColors:hasVC,
+          metalness:origMetal, roughness:origRough,
+          clearcoat:origCoat, clearcoatRoughness:0.20,
+          side:T.DoubleSide, envMapIntensity:1.15,
           map:texEntry?texEntry.map:null, bumpMap:texEntry?texEntry.bump:null,
-          specularMap:texEntry?texEntry.spec:null, bumpScale:1.0
+          roughnessMap:texEntry?texEntry.roughMap:null, bumpScale:1.0
         });
         mat.forceSinglePass=true; matPool.set(key,mat);
-        materials.push({mat,p,alpha:o.alpha??1,origColor,origShininess,origReflectivity,hasVC,texEntry});
+        materials.push({mat,p,alpha:o.alpha??1,origColor,origMetal,origRough,origCoat,hasVC,texEntry});
       }
       node=new T.Mesh(geometry(o),mat);
       node.userData.part=p.id;
@@ -676,7 +771,7 @@ function start(T, data) {
     const opVal=Number($('opacity').value)/100;
     const partOpacity = new Map();
     for(const itemM of materials) {
-      const {mat,p,alpha,origColor,origShininess,origReflectivity,hasVC,texEntry}=itemM;
+      const {mat,p,alpha,origColor,origMetal,origRough,origCoat,hasVC,texEntry}=itemM;
       const isGlassShell = (mode==='glass' && p.shell && !solo);
       let a=alpha;
       if(isGlassShell) a=alpha*(1-opVal);
@@ -688,12 +783,19 @@ function start(T, data) {
       const useTex = !!(texEntry && !isClay && !isWire && !isGlassShell);
       const nextMap = useTex ? texEntry.map : null;
       const nextBump = useTex ? texEntry.bump : null;
-      const nextSpec = useTex ? texEntry.spec : null;
-      if(mat.transparent!==(a<1) || curClipLen!==nextClipLen || mat.clipIntersection!==clipInter || mat.wireframe!==isWire || mat.vertexColors!==nextVC || mat.map!==nextMap) mat.needsUpdate=true;
-      mat.vertexColors=nextVC; mat.map=nextMap; mat.bumpMap=nextBump; mat.specularMap=nextSpec;
-      if(isClay) { mat.color.setHex(0xd6dde6); mat.shininess=16; mat.reflectivity=0.04; }
-      else if(isGlassShell) { mat.color.copy(origColor).lerp(new T.Color(0xcce8f8), 0.35); mat.shininess=95; mat.reflectivity=0.34; }
-      else { mat.color.copy(origColor); mat.shininess=origShininess; mat.reflectivity=origReflectivity; }
+      const nextRoughMap = useTex ? texEntry.roughMap : null;
+      const nextCoat = isClay ? 0 : (isGlassShell ? 1.0 : origCoat);
+      if(mat.transparent!==(a<1) || curClipLen!==nextClipLen || mat.clipIntersection!==clipInter || mat.wireframe!==isWire || mat.vertexColors!==nextVC || mat.map!==nextMap || (mat.clearcoat>0)!==(nextCoat>0)) mat.needsUpdate=true;
+      mat.vertexColors=nextVC; mat.map=nextMap; mat.bumpMap=nextBump; mat.roughnessMap=nextRoughMap;
+      if(isClay) {
+        mat.color.setHex(0xd8dfe8); mat.metalness=0.04; mat.roughness=0.84; mat.clearcoat=0; mat.envMapIntensity=0.45;
+      } else if(isGlassShell) {
+        mat.color.copy(origColor).lerp(new T.Color(0xcceeff), 0.42);
+        mat.metalness=0.05; mat.roughness=0.07; mat.clearcoat=1.0; mat.clearcoatRoughness=0.05; mat.envMapIntensity=1.55;
+      } else {
+        mat.color.copy(origColor); mat.metalness=origMetal; mat.roughness=origRough;
+        mat.clearcoat=origCoat; mat.clearcoatRoughness=0.20; mat.envMapIntensity=1.15;
+      }
       mat.wireframe=isWire;
       mat.opacity=a; mat.visible=a>0; mat.transparent=a<1; mat.depthWrite=a>=1;
       mat.clippingPlanes=nextClipLen?activePlanes:null; mat.clipIntersection=clipInter;
@@ -799,6 +901,7 @@ function start(T, data) {
   function reset(instant=false) {
     toggleSpin(false); toggleAnimExplode(false);
     solo=selected=null; flipCut=false; layers.forEach(l=>l.show=l.initShow);
+    measureMode=false; $('measureBtn').setAttribute('aria-pressed','false'); cv.style.cursor=''; clearMeasure();
     $('view').value='0'; $('spread').value=data.spread??80; $('opacity').value=data.opacity??75;
     $('clip').value=50; $('axis').value='Y'; $('cutStyle').value='half';
     for(const m of motions.values()) m.input.value=m.initial??0;
@@ -845,6 +948,7 @@ function start(T, data) {
       if(btn) setMode(m);
     }else if(e.key==='r'||e.key==='R') reset();
     else if(e.key==='f'||e.key==='F') fit();
+    else if(e.key==='m'||e.key==='M') $('measureBtn').click();
     else if(e.key===' '){e.preventDefault(); toggleSpin();}
   });
   let down;
@@ -855,7 +959,14 @@ function start(T, data) {
     ray.setFromCamera(new T.Vector2((e.clientX-b.x)/b.width*2-1,1-(e.clientY-b.y)/b.height*2),camera);
     const hits=ray.intersectObjects(meshes,false).filter(h=>h.object.material.visible && layers.some(l=>l.part.id===h.object.userData.part&&l.root.visible) && inCut(h.point));
     const hit=hits.find(h=>h.object.material.opacity>.4)??hits[0];
-    if(hit) choose(hit.object.userData.part);
+    if(!hit) return;
+    if(measureMode) {
+      if(measurePts.length>=2) measurePts=[hit.point.clone()];
+      else measurePts.push(hit.point.clone());
+      updateMeasureVisual();
+      return;
+    }
+    choose(hit.object.userData.part);
   });
 
   function downloadBlob(blob, filename) {
@@ -975,8 +1086,141 @@ function start(T, data) {
     }
     downloadBlob(new Blob([buf],{type:'application/octet-stream'}),'device-model.stl');
   }
+  function exportGLB() {
+    // Pure-JS glTF 2.0 binary (.glb) encoder with PBR materials, smooth normals, vertex colors & meter scaling.
+    scene.updateMatrixWorld(true);
+    const gltfMats = [], matIdxMap = new Map();
+    const gltfMeshes = [], gltfNodes = [{name:'device_root', scale:[0.001,0.001,0.001], children:[]}];
+    const bufferViews = [], accessors = [], binChunks = [];
+    let byteOffset = 0;
+
+    function pushFloatChunk(arr, target, type, minMax) {
+      const f32 = new Float32Array(arr);
+      const u8 = new Uint8Array(f32.buffer);
+      const bvIdx = bufferViews.length;
+      bufferViews.push({buffer:0, byteOffset, byteLength:u8.byteLength, target});
+      binChunks.push(u8);
+      byteOffset += u8.byteLength;
+      const acc = {bufferView:bvIdx, componentType:5126, count:arr.length / (type==='VEC3'?3:4), type};
+      if (minMax) { acc.min = minMax.min; acc.max = minMax.max; }
+      const accIdx = accessors.length;
+      accessors.push(acc);
+      return accIdx;
+    }
+    function getMatIndex(m) {
+      if (matIdxMap.has(m)) return matIdxMap.get(m);
+      const c = m.color;
+      const gm = {
+        pbrMetallicRoughness: {
+          baseColorFactor: [+c.r.toFixed(4), +c.g.toFixed(4), +c.b.toFixed(4), +m.opacity.toFixed(4)],
+          metallicFactor: +(m.metalness ?? 0.2).toFixed(3),
+          roughnessFactor: +(m.roughness ?? 0.45).toFixed(3)
+        },
+        doubleSided: true
+      };
+      if (m.opacity < 0.999) gm.alphaMode = 'BLEND';
+      const idx = gltfMats.length;
+      gltfMats.push(gm);
+      matIdxMap.set(m, idx);
+      return idx;
+    }
+
+    const a=new T.Vector3(), b=new T.Vector3(), c=new T.Vector3();
+    const e1=new T.Vector3(), e2=new T.Vector3(), n=new T.Vector3();
+    for (const l of layers) {
+      if (!l.root.visible) continue;
+      const buckets = new Map(); // matIdx -> {pos:[], norm:[], col:[]|null}
+      l.root.traverse(obj => {
+        if (!obj.isMesh || !obj.material.visible) return;
+        const g = obj.geometry, pos = g.getAttribute('position'), idx = g.getIndex(), colAttr = g.getAttribute('color');
+        const useVC = !!(obj.material.vertexColors && colAttr);
+        const mi = getMatIndex(obj.material);
+        const bKey = mi + '|' + (useVC ? 1 : 0);
+        if (!buckets.has(bKey)) buckets.set(bKey, {mi, pos:[], norm:[], col:useVC ? [] : null});
+        const bk = buckets.get(bKey), mw = obj.matrixWorld;
+        const count = idx ? idx.count : pos.count;
+        for (let i = 0; i < count; i += 3) {
+          const i0 = idx ? idx.getX(i) : i, i1 = idx ? idx.getX(i+1) : i+1, i2 = idx ? idx.getX(i+2) : i+2;
+          a.fromBufferAttribute(pos, i0).applyMatrix4(mw);
+          b.fromBufferAttribute(pos, i1).applyMatrix4(mw);
+          c.fromBufferAttribute(pos, i2).applyMatrix4(mw);
+          e1.subVectors(b, a); e2.subVectors(c, a);
+          n.crossVectors(e1, e2);
+          const len = n.length();
+          if (len > 1e-12) n.divideScalar(len); else n.set(0, 1, 0);
+          bk.pos.push(a.x,a.y,a.z, b.x,b.y,b.z, c.x,c.y,c.z);
+          bk.norm.push(n.x,n.y,n.z, n.x,n.y,n.z, n.x,n.y,n.z);
+          if (useVC) {
+            bk.col.push(
+              colAttr.getX(i0), colAttr.getY(i0), colAttr.getZ(i0),
+              colAttr.getX(i1), colAttr.getY(i1), colAttr.getZ(i1),
+              colAttr.getX(i2), colAttr.getY(i2), colAttr.getZ(i2)
+            );
+          }
+        }
+      });
+      const primitives = [];
+      for (const bk of buckets.values()) {
+        if (!bk.pos.length) continue;
+        const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+        for (let i = 0; i < bk.pos.length; i += 3) {
+          for (let k = 0; k < 3; k++) {
+            const val = bk.pos[i+k];
+            if (val < min[k]) min[k] = val;
+            if (val > max[k]) max[k] = val;
+          }
+        }
+        const attrs = {
+          POSITION: pushFloatChunk(bk.pos, 34962, 'VEC3', {min, max}),
+          NORMAL: pushFloatChunk(bk.norm, 34962, 'VEC3')
+        };
+        if (bk.col) attrs.COLOR_0 = pushFloatChunk(bk.col, 34962, 'VEC3');
+        primitives.push({attributes: attrs, material: bk.mi});
+      }
+      if (primitives.length) {
+        const mIdx = gltfMeshes.length;
+        gltfMeshes.push({name: l.part.id, primitives});
+        const nIdx = gltfNodes.length;
+        gltfNodes.push({name: l.part.id, mesh: mIdx});
+        gltfNodes[0].children.push(nIdx);
+      }
+    }
+    const binPad = (4 - (byteOffset % 4)) % 4;
+    const binTotal = byteOffset + binPad;
+    const gltf = {
+      asset: {version: '2.0', generator: 'device-3d v4.0 PBR exporter'},
+      scene: 0,
+      scenes: [{name: data.title, nodes: [0]}],
+      nodes: gltfNodes,
+      meshes: gltfMeshes,
+      materials: gltfMats,
+      bufferViews,
+      accessors,
+      buffers: [{byteLength: binTotal}]
+    };
+    const jsonRaw = new TextEncoder().encode(JSON.stringify(gltf));
+    const jsonPad = (4 - (jsonRaw.byteLength % 4)) % 4;
+    const jsonLen = jsonRaw.byteLength + jsonPad;
+    const totalLen = 12 + 8 + jsonLen + 8 + binTotal;
+    const out = new ArrayBuffer(totalLen), dv = new DataView(out), u8out = new Uint8Array(out);
+    dv.setUint32(0, 0x46546C67, true);
+    dv.setUint32(4, 2, true);
+    dv.setUint32(8, totalLen, true);
+    dv.setUint32(12, jsonLen, true);
+    dv.setUint32(16, 0x4E4F534A, true);
+    u8out.set(jsonRaw, 20);
+    for (let i = 0; i < jsonPad; i++) u8out[20 + jsonRaw.byteLength + i] = 0x20;
+    const binHdr = 20 + jsonLen;
+    dv.setUint32(binHdr, binTotal, true);
+    dv.setUint32(binHdr + 4, 0x004E4942, true);
+    let pOff = binHdr + 8;
+    for (const chunk of binChunks) { u8out.set(chunk, pOff); pOff += chunk.byteLength; }
+    downloadBlob(new Blob([out], {type: 'model/gltf-binary'}), 'device-model.glb');
+  }
+
   $('save').onclick=savePng;
   $('sheet').onclick=saveSheet;
+  $('expGlb').onclick=()=>{$('exportDlg').close(); exportGLB();};
   $('expPng').onclick=()=>{$('exportDlg').close(); savePng();};
   $('expSheet').onclick=()=>{$('exportDlg').close(); saveSheet();};
   $('expObj').onclick=()=>{$('exportDlg').close(); exportOBJ();};

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Device-3D — Interactive Offline PBR 3D Engineering & Photo-to-3D Toolkit</title>
+<style>
+:root{--bg:#09111d;--card:#101c2d;--stroke:#243850;--txt:#eff6ff;--muted:#9eb4ce;--accent:#70e3cc;--accent2:#56a8f5}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(ellipse at 50% -10%,#172a42 0%,#09111d 55%);color:var(--txt);line-height:1.6}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 20px 64px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding-bottom:24px;border-bottom:1px solid var(--stroke)}
+.logo{display:flex;align-items:center;gap:12px}.logo svg{color:var(--accent);flex:none}
+.logo h1{margin:0;font-size:22px;letter-spacing:-0.02em}.logo span{font-size:12.5px;color:var(--muted)}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:10px;font-size:13.5px;font-weight:600;border:1px solid var(--stroke);background:#152438;color:var(--txt);cursor:pointer;text-decoration:none}
+.btn:hover{border-color:#537ea3;background:#1d314a;text-decoration:none}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#06211e}
+.btn.primary:hover{background:#89ecd8}
+.hero{padding:38px 0 28px;max-width:860px}
+.hero h2{font-size:clamp(28px,4vw,42px);line-height:1.18;margin:0 0 14px;letter-spacing:-0.03em}
+.hero p{color:var(--muted);font-size:16px;margin:0 0 18px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{font-size:12px;padding:4px 10px;border-radius:999px;background:#112236;border:1px solid #28415d;color:#bfe7df}
+.stage-card{background:var(--card);border:1px solid var(--stroke);border-radius:16px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.tabs{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;background:#0c1624;border-bottom:1px solid var(--stroke)}
+.tab-group{display:flex;gap:8px;flex-wrap:wrap}
+.tab{padding:8px 14px;border-radius:10px;border:1px solid var(--stroke);background:#142235;color:var(--txt);font-size:13px;font-weight:600;cursor:pointer}
+.tab[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#072420}
+.frame-wrap{position:relative;width:100%;height:min(74vh,720px);background:#08101b}
+.frame-wrap iframe{width:100%;height:100%;border:0;display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:34px}
+.card{background:var(--card);border:1px solid var(--stroke);border-radius:14px;padding:20px}
+.card h3{margin:0 0 8px;font-size:16px;color:var(--accent)}
+.card p{margin:0;color:var(--muted);font-size:13.5px}
+.demo-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:28px}
+.demo-card{background:var(--card);border:1px solid var(--stroke);border-radius:14px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.demo-card h4{margin:0 0 6px;font-size:16px}
+.demo-card p{margin:0;font-size:13px;color:var(--muted)}
+.demo-actions{display:flex;gap:8px;flex-wrap:wrap}
+pre{background:#0b1422;border:1px solid var(--stroke);border-radius:12px;padding:16px;overflow:auto;font-size:13px;color:#cfe4f7}
+footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--stroke);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;color:var(--muted);font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <svg width="36" height="40" viewBox="0 0 40 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 3L38 13L20 23L2 13Z"/><path opacity=".75" d="M2 22L20 32L38 22"/><path opacity=".42" d="M2 31L20 41L38 31"/></svg>
+      <div><h1>Device-3D v4.0</h1><span>Zero-Dependency PBR 3D Engineering & Photo-to-3D Toolkit</span></div>
+    </div>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/sadeghr64/device-3d">View on GitHub</a>
+      <a class="btn" href="https://github.com/sadeghr64/device-3d/archive/refs/heads/main.zip">Download ZIP</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h2>Interactive PBR 3D Engineering Viewers &amp; glTF 2.0 (.glb) — Zero Dependencies</h2>
+    <p>Build self-contained offline 3D HTML viewers, binary <strong>.glb (glTF 2.0)</strong> models for Blender/PowerPoint/Windows 3D, <strong>.obj / .stl</strong> meshes, and 2&times;3 catalog sheets directly from parametric Python or photos.</p>
+    <div class="pills">
+      <span class="pill">MeshPhysicalMaterial PBR + PMREM IBL</span>
+      <span class="pill">7 Display Modes (Solid / Glass / X-Ray / Explode / Cut / Wire / Clay)</span>
+      <span class="pill">3D Point-to-Point Measurement Ruler</span>
+      <span class="pill">Binary GLB 2.0 + OBJ + STL Exporters</span>
+      <span class="pill">Photo-to-3D CLI (Relief / Lathe / Extrude / Layers)</span>
+    </div>
+  </section>
+
+  <section class="stage-card" aria-label="Live Interactive 3D Showcase">
+    <div class="tabs">
+      <div class="tab-group" role="tablist">
+        <button class="tab" role="tab" aria-selected="true" data-src="demos/valve.html" data-glb="demos/valve.glb">DN50 PN16 Ball Valve</button>
+        <button class="tab" role="tab" aria-selected="false" data-src="demos/motor.html" data-glb="demos/motor.glb">Brushless Outrunner Motor</button>
+        <button class="tab" role="tab" aria-selected="false" data-src="demos/module.html" data-glb="demos/module.glb">Desktop Electronic Module</button>
+      </div>
+      <div class="cta">
+        <a id="openFull" class="btn" href="demos/valve.html" target="_blank" rel="noopener">Open Fullscreen</a>
+        <a id="dlGlb" class="btn primary" href="demos/valve.glb" download>Download .GLB (PBR)</a>
+      </div>
+    </div>
+    <div class="frame-wrap">
+      <iframe id="viewerFrame" src="demos/valve.html" title="Device-3D Live Interactive Viewer" loading="eager"></iframe>
+    </div>
+  </section>
+
+  <section class="demo-row" aria-label="Direct Downloads">
+    <div class="demo-card">
+      <div>
+        <h4>DN50 PN16 Industrial Ball Valve</h4>
+        <p>EN 1092-1 flanges, split-body lathe shell, full-bore stainless ball, helical live-loading spring, 90&deg; quarter-turn animation &amp; 3/4 cutaway.</p>
+      </div>
+      <div class="demo-actions">
+        <a class="btn" href="demos/valve.html" target="_blank" rel="noopener">Open HTML</a>
+        <a class="btn" href="demos/valve.glb" download>Download .GLB</a>
+      </div>
+    </div>
+    <div class="demo-card">
+      <div>
+        <h4>Brushless Outrunner Motor</h4>
+        <p>12-tooth laminated stator, 14-pole alternating magnets, copper windings, deep-groove bearings, exploded animation &amp; rotating rotor assembly.</p>
+      </div>
+      <div class="demo-actions">
+        <a class="btn" href="demos/motor.html" target="_blank" rel="noopener">Open HTML</a>
+        <a class="btn" href="demos/motor.glb" download>Download .GLB</a>
+      </div>
+    </div>
+    <div class="demo-card">
+      <div>
+        <h4>Electronic Desktop Module</h4>
+        <p>Coaxial fit assertions across front panel cutout, jack bore, PCB mount, and sliding plug/cable motion.</p>
+      </div>
+      <div class="demo-actions">
+        <a class="btn" href="demos/module.html" target="_blank" rel="noopener">Open HTML</a>
+        <a class="btn" href="demos/module.glb" download>Download .GLB</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h3>True PBR + 14 Procedural Textures</h3>
+      <p>Powered by Three.js MeshPhysicalMaterial, GPU PMREM studio reflections, ACES Filmic tone mapping, 2048&times;2048 PCF shadows, clearcoat glass, and tri-channel albedo/bump/roughness textures.</p>
+    </div>
+    <div class="card">
+      <h3>3D Ruler &amp; Photo Overlay Comparator</h3>
+      <p>Click any two 3D points to measure exact Euclidean distance and &Delta;X/&Delta;Y/&Delta;Z in millimeters, or overlay reference photos directly over the 3D scene for visual verification.</p>
+    </div>
+    <div class="card">
+      <h3>GLB 2.0 CLI &amp; In-Browser Export</h3>
+      <p>Export standard binary <code>.glb</code> models with full PBR materials and meter scaling from both Python (<code>export_glb.py</code>) and the offline HTML viewer for PowerPoint, Blender, and Unity.</p>
+    </div>
+    <div class="card">
+      <h3>Photo-to-3D Pipeline</h3>
+      <p>Inspect dominant palettes &amp; 10&times;10 grids, or directly convert photos into full-color watertight 3D reliefs, revolved lathes, beveled logo extrusions, and explodable layers.</p>
+    </div>
+  </section>
+
+  <h3 style="margin-top:34px">Quick Start (Python 3.9+, Standard Library Only)</h3>
+  <pre><code>git clone https://github.com/sadeghr64/device-3d.git
+cd device-3d
+
+# Build offline interactive PBR HTML + standard glTF 2.0 (.glb)
+python3 device-3d/examples/valve.py work/valve.json
+python3 device-3d/scripts/build.py work/valve.json work/valve.html
+python3 device-3d/scripts/export_glb.py work/valve.json work/valve.glb</code></pre>
+
+  <footer>
+    <span>MIT License &middot; Device-3D Open-Source Engineering Toolkit</span>
+    <span><a href="https://github.com/sadeghr64/device-3d">github.com/sadeghr64/device-3d</a></span>
+  </footer>
+</div>
+<script>
+const frame = document.getElementById('viewerFrame');
+const openFull = document.getElementById('openFull');
+const dlGlb = document.getElementById('dlGlb');
+const tabs = Array.from(document.querySelectorAll('.tab'));
+for (const tab of tabs) {
+  tab.onclick = () => {
+    for (const t of tabs) t.setAttribute('aria-selected', String(t === tab));
+    frame.src = tab.dataset.src;
+    openFull.href = tab.dataset.src;
+    dlGlb.href = tab.dataset.glb;
+  };
+}
+</script>
+</body>
+</html>

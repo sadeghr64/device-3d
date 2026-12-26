@@ -3,9 +3,9 @@ name: device-3d
 description: >-
   ساخت، پژوهش و بازنگری مدل سه‌بعدی تعاملی هر تجهیز، دستگاه، محصول، ساختمان یا قطعه از روی نام، کد مدل، مشخصات، عکس (تک‌عکس، چندزاویه، پلان، لوگو، سیلوئت، اسکچ یا نقش‌برجسته)، کاتالوگ یا نقشه. قابلیت تحلیل خودکار عکس (پالت رنگ، شبکه مدرج، تبدیل به رلیف تمام‌رنگی، Lathe دورانی، اکسترود کانتور و لایه‌های رنگی)، گردآوری اطلاعات تکمیلی از کاتالوگ‌ها و مدل‌های مشابه، مقایسهٔ روی‌هم‌اندازی با عکس مرجع، ۷ حالت نمایشی (کامل، شیشه‌ای، اشعه ایکس، انفجاری، برش، سیمی، گچی)، شیت کاتالوگی و خروجی HTML آفلاین به همراه OBJ/STL. Use when the user asks to design, visualize, convert any photo/image to 3D (product photo, multi-view photos, architectural plan, logo, silhouette, bas-relief/lithophane, sketch), explode, cut, X-ray, or generate 3D models/views. Not for certifying manufacturing tolerances.
 compatibility: >-
-  Bundled builder uses Python 3.9+ standard library. Photo-to-3D toolkit uses Pillow or Windows built-in .NET System.Drawing (zero pip installs). Outputs run offline in any WebGL 2 browser with zero network calls and built-in photo overlay comparator, PNG, 6-view sheet, OBJ, and STL exports.
+  Bundled builder uses Python 3.9+ standard library. Photo-to-3D toolkit uses Pillow or Windows built-in .NET System.Drawing (zero pip installs). Outputs run offline in any WebGL 2 browser with zero network calls, PBR MeshPhysicalMaterial + GPU PMREM studio IBL, interactive 3D ruler, photo overlay comparator, PNG, 6-view sheet, GLB (glTF 2.0), OBJ, and STL exports.
 metadata:
-  version: "2.5.0"
+  version: "4.0.0"
   language: "fa"
 ---
 
@@ -19,7 +19,7 @@ metadata:
 - **تنوع کامل نماها و مدل‌های محصول**: خروجی پیش‌فرض یک فایل HTML کاملاً آفلاین (بدون سرور یا اینترنت هنگام نمایش) با رابط فارسی راست‌به‌چپ است که همهٔ حالت‌های زیر را یکجا در اختیار کاربر قرار می‌دهد:
   - **۷ حالت نمایشی**: کامل (`solid`)، شیشه‌ای (`glass` با شفافیت پوسته)، اشعه ایکس (`xray` برای دیدن کل ساختار درونی)، انفجاری (`explode` با فاصلهٔ قابل تنظیم و انیمیشن پخش)، برش مقطعی (`cut` با ۳ سبک نیمه، سه‌چهارم صنعتی و نواری روی محورهای X/Y/Z و جهت معکوس)، فنی سیمی (`wire`) و گچی طراحی صنعتی (`clay`).
   - **نماهای استاندارد و سفارشی**: علاوه بر نماهای اصلی، سه‌رخ جلو/پشت، روبه‌رو، پشت، بالا، پایین، راست و چپ، نماهای اختصاصی (`views`) با قابلیت ذخیرهٔ حالت نمایش، تنظیمات برش، فیلتر قطعات (`only`/`hide`) و وضعیت حرکت (`motions`) تعریف کن تا کاربر با یک کلیک بین «نمای کاتالوگی»، «برش سه‌چهارم»، «نمای انفجاری»، «زیرمجموعه داخلی» یا «نمای نزدیک اتصال بحرانی» جابه‌جا شود.
-  - **خروجی‌های متعدد**: ذخیرهٔ PNG، تولید **شیت چندنما کاتالوگی ۲×۳**، خروجی سه‌بعدی **OBJ** (گروه‌بندی‌شده به تفکیک قطعه) و **STL** (مناسب CAD/پرینت)، برچسب‌های سه‌بعدی روی قطعات، چرخش ۳۶۰ درجه و جدول مشخصات فنی و منابع.
+  - **خروجی‌های متعدد و ابزار اندازه‌گیری**: رندر فیزیکی واقعی **PBR (`MeshPhysicalMaterial`)** همراه با بازتاب محیطی GPU PMREM و لایهٔ `clearcoat`، **خط‌کش سه‌بعدی نقطه‌به‌نقطه** (دکمهٔ «خط‌کش» یا کلید `M` با نمایش فاصلهٔ مستقیم و `ΔX/ΔY/ΔZ` بر حسب میلی‌متر)، ذخیرهٔ PNG، تولید **شیت چندنما کاتالوگی ۲×۳**، خروجی استاندارد صنعتی **GLB (glTF 2.0 با متریال PBR و رنگ کامل)** هم از داخل مرورگر و هم از CLI (`scripts/export_glb.py`)، **OBJ** و **STL**، برچسب‌های سه‌بعدی روی قطعات، چرخش ۳۶۰ درجه و جدول مشخصات فنی و منابع.
 - اگر کاربر زبان دیگری یا خروجی خاصی خواست، متن رابط و محدوده را مطابق خواسته تنظیم کن. در درخواست اصلاح نسخهٔ قبلی، منبع قبلی را حفظ کن، تغییر را اعمال کن و نسخهٔ جدید را بساز و بیازمای.
 
 ## ۱. پژوهش خودکار، تبدیل عکس به سه‌بعدی و شواهد
@@ -79,13 +79,15 @@ metadata:
 # لینوکس / مک:
 python3 "$SKILL/scripts/build.py" "$WORK/scene.json"
 python3 "$SKILL/scripts/build.py" "$WORK/scene.json" "$WORK/device-v1.html"
+python3 "$SKILL/scripts/export_glb.py" "$WORK/scene.json" "$WORK/device-v1.glb"
 
 # ویندوز (PowerShell):
 py -3 "$SKILL\scripts\build.py" "$WORK\scene.json"
 py -3 "$SKILL\scripts\build.py" "$WORK\scene.json" "$WORK\device-v1.html"
+py -3 "$SKILL\scripts\export_glb.py" "$WORK\scene.json" "$WORK\device-v1.glb"
 ```
 
-سازنده هیچ وابستگی خارجی یا نیاز به اینترنت ندارد. فایل HTML ساخته‌شده به‌تنهایی حاوی موتور سه‌بعدی، فونت فارسی، تمام نماها، شیت‌ساز و خروجی‌گیر OBJ/STL است.
+سازنده و خروجی‌گیر GLB هیچ وابستگی خارجی یا نیاز به اینترنت ندارند. فایل HTML ساخته‌شده به‌تنهایی حاوی موتور سه‌بعدی PBR، خط‌کش سه‌بعدی، فونت فارسی، تمام نماها، شیت‌ساز و خروجی‌گیر GLB/OBJ/STL است.
 
 ### اگر فقط متن مهارت بدون پوشه‌های همراه در دسترس است
 

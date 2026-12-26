@@ -320,7 +320,46 @@ class SceneTests(unittest.TestCase):
         self.validate()
         html_out = build.build(self.scene)
         self.assertIn('makeFloorDisc', html_out)
-        self.assertIn('specularMap', html_out)
+        self.assertIn('PhysicalMat', html_out)
+        self.assertIn('exportGLB', html_out)
+        self.assertIn('measureBtn', html_out)
+
+    def test_v4_glb_exporter_cli_and_structure(self):
+        import struct
+        import export_glb
+        glb = export_glb.export_glb_bytes(self.scene)
+        self.assertGreater(len(glb), 1000)
+        magic, version, total_len = struct.unpack('<III', glb[:12])
+        self.assertEqual(magic, 0x46546C67)
+        self.assertEqual(version, 2)
+        self.assertEqual(total_len, len(glb))
+        json_len, json_type = struct.unpack('<II', glb[12:20])
+        self.assertEqual(json_type, 0x4E4F534A)
+        gltf = json.loads(glb[20:20 + json_len].decode('utf-8').strip())
+        self.assertEqual(gltf['asset']['version'], '2.0')
+        self.assertEqual(gltf['nodes'][0]['scale'], [0.001, 0.001, 0.001])
+        self.assertEqual(len(gltf['meshes']), len(self.scene['parts']))
+        self.assertGreaterEqual(len(gltf['materials']), 1)
+        bin_off = 20 + json_len
+        bin_len, bin_type = struct.unpack('<II', glb[bin_off:bin_off + 8])
+        self.assertEqual(bin_type, 0x004E4942)
+        self.assertEqual(bin_off + 8 + bin_len, len(glb))
+        # Also verify vertex-colored mesh + loft export cleanly to GLB
+        vc_scene = {
+            'title': 'VC & Loft GLB', 'note': 'test',
+            'parts': [{
+                'id': 'p1', 'name': 'p1', 'info': 'i', 'basis': 'concept', 'color': '#4488cc',
+                'items': [
+                    gh.loft_rect_to_circle(30, 20, 10, 24),
+                    {'type': 'mesh', 'points': [[0, 0, 0], [10, 0, 0], [5, 10, 3]],
+                     'faces': [[0, 1, 2]], 'colors': [[1, 0, 0], [0, 1, 0], [0, 0, 1]]}
+                ]
+            }]
+        }
+        glb2 = export_glb.export_glb_bytes(vc_scene)
+        jlen2 = struct.unpack('<I', glb2[12:16])[0]
+        g2 = json.loads(glb2[20:20 + jlen2].decode('utf-8').strip())
+        self.assertTrue(any('COLOR_0' in pr['attributes'] for pr in g2['meshes'][0]['primitives']))
 
 
 if __name__ == '__main__':
